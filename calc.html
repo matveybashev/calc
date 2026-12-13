@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Калькулятор с заданиями</title>
+  <style>
+    /* Базовые стили */
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #f0f0f0;
+      margin: 0;
+    }
+    .calculator {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .result {
+      width: 235px;
+      height: 50px;
+      margin-bottom: 15px;
+      padding-right: 10px;
+      background: rgb(73, 73, 73);
+      text-align: right;
+      color: #ffffff;
+      font-size: 1.5rem;
+      border-radius: 5px;
+      line-height: 50px; /* для вертикального выравнивания */
+      box-sizing: border-box;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .my-btn {
+      margin-right: 5px;
+      margin-top: 5px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: #515151;
+      color: white;
+      font-size: 1.2rem;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .my-btn:hover {
+      background: darkgray;
+    }
+    .my-btn:active {
+      filter: brightness(130%);
+    }
+    .my-btn.primary {
+      background: #ff9801;
+    }
+    .my-btn.secondary {
+      background: #a6a6a6;
+    }
+    .my-btn.execute {
+      width: 100px;
+      border-radius: 34px;
+    }
+    /* Дополнительные классы для новых кнопок */
+    .my-btn.extra {
+      background: #4a90e2; /* синий для новых функций */
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+  <div id="result" class="result">0</div>
+  
+  <!-- Ряд 1: Новые кнопки для заданий -->
+  <div>
+    <button id="btn_op_clear" class="my-btn secondary">C</button>
+    <button id="btn_op_backspace" class="my-btn secondary">⌫</button> <!-- Задание 3 -->
+    <button id="btn_op_sign" class="my-btn secondary">+/-</button>   <!-- Задание 1 -->
+    <button id="btn_op_percent" class="my-btn secondary">%</button>  <!-- Задание 2 -->
+    <button id="btn_op_div" class="my-btn primary">/</button>
+  </div>
+
+  <!-- Ряд 2: Цифры и новые операции -->
+  <div>
+    <button id="btn_digit_7" class="my-btn">7</button>
+    <button id="btn_digit_8" class="my-btn">8</button>
+    <button id="btn_digit_9" class="my-btn">9</button>
+    <button id="btn_op_mult" class="my-btn primary">x</button>
+    <button id="btn_op_sqrt" class="my-btn extra">√</button> <!-- Задание 5 -->
+  </div>
+
+  <!-- Ряд 3 -->
+  <div>
+    <button id="btn_digit_4" class="my-btn">4</button>
+    <button id="btn_digit_5" class="my-btn">5</button>
+    <button id="btn_digit_6" class="my-btn">6</button>
+    <button id="btn_op_minus" class="my-btn primary">-</button>
+    <button id="btn_op_square" class="my-btn extra">x²</button> <!-- Задание 6 -->
+  </div>
+
+  <!-- Ряд 4 -->
+  <div>
+    <button id="btn_digit_1" class="my-btn">1</button>
+    <button id="btn_digit_2" class="my-btn">2</button>
+    <button id="btn_digit_3" class="my-btn">3</button>
+    <button id="btn_op_plus" class="my-btn primary">+</button>
+    <button id="btn_op_factorial" class="my-btn extra">x!</button> <!-- Задание 7 -->
+  </div>
+
+  <!-- Ряд 5 -->
+  <div>
+    <button id="btn_digit_0" class="my-btn">0</button>
+    <button id="btn_digit_000" class="my-btn">000</button> <!-- Задание 8 -->
+    <button id="btn_digit_dot" class="my-btn">.</button>
+    <button id="btn_op_equal" class="my-btn primary execute">=</button>
+  </div>
+
+  <!-- Ряд 6: Специальные кнопки заданий 4 и 11 -->
+  <div style="margin-top: 10px; text-align: center;">
+    <button id="btn_change_bg" class="my-btn" style="width: 100%; border-radius: 25px; background: #e91e63;">Сменить фон</button>
+    <button id="btn_change_result_bg" class="my-btn" style="width: 100%; border-radius: 25px; background: #9c27b0; margin-top: 5px;">Сменить фон окна</button>
+  </div>
+</div>
+
+<script>
+window.onload = function() {
+  let a = '';          // Первое число
+  let b = '';          // Второе число
+  let expressionResult = '';
+  let selectedOperation = null;
+  let isNewNumber = false; // Флаг для сброса после вычислений
+
+  const outputElement = document.getElementById("result");
+  const digitButtons = document.querySelectorAll('[id ^= "btn_digit_"]');
+
+  // --- Базовые функции ---
+
+  function updateDisplay(value) {
+    outputElement.innerHTML = value;
+  }
+
+  function onDigitButtonClicked(digit) {
+    // Если только что было вычисление, начинаем новое число
+    if (isNewNumber) {
+      a = '';
+      b = '';
+      selectedOperation = null;
+      isNewNumber = false;
+    }
+
+    if (!selectedOperation) {
+      // Ввод первого числа
+      if (digit === '.' && a.includes('.')) return;
+      if (digit === '000') {
+        if (a === '' || a === '0') a = '0';
+        else a += '000';
+      } else {
+        a += digit;
+      }
+      updateDisplay(a);
+    } else {
+      // Ввод второго числа
+      if (digit === '.' && b.includes('.')) return;
+      if (digit === '000') {
+        if (b === '' || b === '0') b = '0';
+        else b += '000';
+      } else {
+        b += digit;
+      }
+      updateDisplay(b);
+    }
+  }
+
+  // Навешиваем обработчики на цифры
+  digitButtons.forEach(button => {
+    button.onclick = function() {
+      const digitValue = button.innerHTML;
+      onDigitButtonClicked(digitValue);
+    }
+  });
+
+  // --- Базовые операции ---
+  
+  function setOperation(op) {
+    if (a === '') return;
+    // Если уже есть операция и второе число, вычисляем промежуточный результат
+    if (selectedOperation && b !== '') {
+      calculate();
+    }
+    selectedOperation = op;
+    isNewNumber = false;
+  }
+
+  document.getElementById("btn_op_mult").onclick = () => setOperation('x');
+  document.getElementById("btn_op_plus").onclick = () => setOperation('+');
+  document.getElementById("btn_op_minus").onclick = () => setOperation('-');
+  document.getElementById("btn_op_div").onclick = () => setOperation('/');
+
+  // Очистка (C)
+  document.getElementById("btn_op_clear").onclick = function() {
+    a = '';
+    b = '';
+    selectedOperation = null;
+    expressionResult = '';
+    updateDisplay(0);
+  };
+
+  // --- Задание 3: Backspace ---
+  document.getElementById("btn_op_backspace").onclick = function() {
+    if (selectedOperation) {
+      // Удаляем из второго числа
+      b = b.slice(0, -1);
+      updateDisplay(b === '' ? '0' : b);
+    } else {
+      // Удаляем из первого числа
+      a = a.slice(0, -1);
+      updateDisplay(a === '' ? '0' : a);
+    }
+  };
+
+  // --- Задание 1: Смена знака +/- ---
+  document.getElementById("btn_op_sign").onclick = function() {
+    if (selectedOperation) {
+      if (b === '') return;
+      b = (parseFloat(b) * -1).toString();
+      updateDisplay(b);
+    } else {
+      if (a === '') return;
+      a = (parseFloat(a) * -1).toString();
+      updateDisplay(a);
+    }
+  };
+
+  // --- Задание 2: Процент % ---
+  // Логика: если есть первое число и операция, то процент считается от первого числа.
+  // Иначе просто делим текущее число на 100.
+  document.getElementById("btn_op_percent").onclick = function() {
+    if (selectedOperation && b !== '') {
+      // Например: 200 + 10% -> 200 + (200 * 10 / 100)
+      const percentValue = (parseFloat(a) * parseFloat(b)) / 100;
+      b = percentValue.toString();
+      updateDisplay(b);
+    } else if (a !== '') {
+      a = (parseFloat(a) / 100).toString();
+      updateDisplay(a);
+    }
+  };
+
+  // --- Задание 5: Квадратный корень √ ---
+  document.getElementById("btn_op_sqrt").onclick = function() {
+    if (a === '') return;
+    if (selectedOperation) {
+       if (b === '') return;
+       b = Math.sqrt(parseFloat(b)).toString();
+       updateDisplay(b);
+    } else {
+       a = Math.sqrt(parseFloat(a)).toString();
+       updateDisplay(a);
+    }
+  };
+
+  // --- Задание 6: Возведение в квадрат x² ---
+  document.getElementById("btn_op_square").onclick = function() {
+    if (a === '') return;
+    if (selectedOperation) {
+       if (b === '') return;
+       b = (parseFloat(b) ** 2).toString();
+       updateDisplay(b);
+    } else {
+       a = (parseFloat(a) ** 2).toString();
+       updateDisplay(a);
+    }
+  };
+
+  // --- Задание 7: Факториал x! ---
+  function factorial(n) {
+    if (n < 0) return "Ошибка";
+    if (n === 0 || n === 1) return 1;
+    let result = 1;
+    for (let i = 2; i <= n; i++) result *= i;
+    return result;
+  }
+
+  document.getElementById("btn_op_factorial").onclick = function() {
+    if (a === '') return;
+    // Факториал применяем к текущему активному числу
+    if (selectedOperation) {
+      if (b === '') return;
+      const num = parseInt(b);
+      if (isNaN(num) || num < 0) {
+        updateDisplay("Ошибка");
+        return;
+      }
+      b = factorial(num).toString();
+      updateDisplay(b);
+    } else {
+      const num = parseInt(a);
+      if (isNaN(num) || num < 0) {
+        updateDisplay("Ошибка");
+        return;
+      }
+      a = factorial(num).toString();
+      updateDisplay(a);
+    }
+  };
+
+  // --- Базовая функция вычисления (=) ---
+  function calculate() {
+    if (a === '' || b === '' || !selectedOperation) return;
+    const numA = parseFloat(a);
+    const numB = parseFloat(b);
+    switch (selectedOperation) {
+      case 'x': expressionResult = numA * numB; break;
+      case '+': expressionResult = numA + numB; break; // Задание 9 (накапливаемое сложение работает за счет логики в setOperation)
+      case '-': expressionResult = numA - numB; break; // Задание 10 (накапливаемое вычитание)
+      case '/': 
+        if (numB === 0) { expressionResult = "Ошибка"; break; }
+        expressionResult = numA / numB; 
+        break;
+    }
+    a = expressionResult.toString();
+    b = '';
+    selectedOperation = null;
+    isNewNumber = true;
+    updateDisplay(a);
+  }
+
+  document.getElementById("btn_op_equal").onclick = function() {
+    calculate();
+  };
+
+  // --- Задание 4: Смена цвета фона ---
+  const colors = ['#f0f0f0', '#ffe0b2', '#c8e6c9', '#bbdefb', '#e1bee7', '#ffcdd2'];
+  let colorIndex = 0;
+  document.getElementById("btn_change_bg").onclick = function() {
+    colorIndex = (colorIndex + 1) % colors.length;
+    document.body.style.backgroundColor = colors[colorIndex];
+  };
+
+  // --- Задание 11: Смена цвета окна вывода ---
+  const resultColors = ['rgb(73, 73, 73)', '#e91e63', '#3f51b5', '#009688', '#ff5722'];
+  let resultColorIndex = 0;
+  document.getElementById("btn_change_result_bg").onclick = function() {
+    resultColorIndex = (resultColorIndex + 1) % resultColors.length;
+    outputElement.style.backgroundColor = resultColors[resultColorIndex];
+  };
+
+};
+</script>
+
+</body>
+</html>
